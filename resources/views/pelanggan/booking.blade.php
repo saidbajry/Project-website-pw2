@@ -26,4 +26,18 @@
     @empty<p class="mute">Belum ada booking.</p>@endforelse
   </div>
 </div>
+<script>
+(function(){
+  var br=document.querySelector('[name=branch_id]'),dt=document.querySelector('[name=booking_date]'),tm=document.querySelector('[name=booking_time]');
+  if(!br||!dt||!tm) return; var cur=@json(old('booking_time'));
+  function load(){
+    fetch('{{ route('pelanggan.booking.slot') }}?branch_id='+encodeURIComponent(br.value)+'&date='+encodeURIComponent(dt.value),{headers:{Accept:'application/json'}})
+      .then(function(r){return r.json();}).then(function(rows){
+        var keep=tm.value||cur; tm.innerHTML='';
+        rows.forEach(function(s){var o=document.createElement('option');o.value=s.time;o.textContent=s.time+(s.left>0?' — sisa '+s.left+' slot':' — penuh');o.disabled=s.left<=0;if(s.time===keep&&s.left>0)o.selected=true;tm.appendChild(o);});
+      }).catch(function(){});
+  }
+  br.addEventListener('change',load);dt.addEventListener('change',load);load();
+})();
+</script>
 @endsection

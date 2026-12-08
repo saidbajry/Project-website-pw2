@@ -2,5 +2,6 @@
 
 use Illuminate\Support\Facades\Schedule;
 
-// Automasi pengingat WhatsApp servis berikutnya (jalankan `php artisan schedule:run` tiap menit via cron/Task Scheduler)
-Schedule::command('servis:pengingat')->dailyAt('08:00');
+// Jalankan `php artisan schedule:run` tiap menit (cron / Windows Task Scheduler).
+Schedule::command('servis:hitung-prediksi')->hourly();       // mesin kalkulasi prediksi
+Schedule::command('servis:pengingat')->dailyAt('08:00');     // auto-reminder WhatsApp H-14 / H-7 / H-0

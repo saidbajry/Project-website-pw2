@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
+use App\Support\Validasi;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
@@ -30,7 +31,7 @@ class PasswordResetController extends Controller
 
     public function reset(Request $r)
     {
-        $r->validate(['token' => 'required', 'email' => 'required|email', 'password' => 'required|min:8|confirmed']);
+        $r->validate(['token' => 'required', 'email' => 'required|email', 'password' => ['required', 'confirmed', Validasi::password()]], Validasi::passwordMessages());
 
         $status = Password::reset(
             ['email' => $r->input('email'), 'password' => $r->input('password'), 'password_confirmation' => $r->input('password_confirmation'), 'token' => $r->input('token'), 'role' => 'customer'],

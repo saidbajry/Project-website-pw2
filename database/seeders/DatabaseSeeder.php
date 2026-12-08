@@ -73,5 +73,8 @@ class DatabaseSeeder extends Seeder
         Post::create(['title' => 'Langkah baru. Standar lebih tinggi.', 'type' => 'banner', 'body' => 'Gratis servis berkala pertama untuk setiap pembelian unit baru bulan ini.']);
         Post::create(['title' => 'Promo DP ringan hingga 15%', 'type' => 'promo', 'body' => 'Berlaku untuk SUV dan MPV pilihan.']);
         Post::create(['title' => 'Paket ganti oli + cek 21 titik', 'type' => 'promo', 'body' => 'Mulai Rp 350.000 di semua cabang.']);
+
+        $this->call(V3Seeder::class);
+        $this->call(V4Seeder::class);
     }
 }

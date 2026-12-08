@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Support\Validasi;
 use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
@@ -36,12 +37,13 @@ class AuthController extends Controller
 
     public function register(Request $r)
     {
+        $r->merge(['phone' => Validasi::cleanPhone($r->input('phone'))]);
         $d = $r->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email',
-            'phone' => 'required|string|max:30',
-            'password' => 'required|min:6|confirmed',
-        ]);
+            'name' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\.\'\-]+$/u'],
+            'email' => 'required|email:rfc|max:150|unique:users,email',
+            'phone' => ['required', 'regex:' . Validasi::PHONE],
+            'password' => ['required', 'confirmed', Validasi::password()],
+        ], Validasi::passwordMessages() + ['phone.regex' => Validasi::PHONE_MSG, 'name.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.']);
         $user = User::create($d + ['role' => 'customer']);
         Auth::login($user);
         $r->session()->regenerate();

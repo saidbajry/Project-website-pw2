@@ -3,6 +3,13 @@
 @section('sub', $wo->vehicle->name.' · '.$wo->vehicle->plate.' · pemilik '.$wo->vehicle->user->name)
 @section('actions')<a class="btn" href="{{ route('sim.bengkel') }}">Kembali</a>@endsection
 @section('content')
+@if($payment)
+  @include('sim._payment', ['payment' => $payment])
+@elseif(in_array($wo->status, ['selesai','diambil']))
+  <div class="card compact small mute">Tidak ada tagihan untuk work order ini (total Rp 0).</div>
+@else
+  <div class="card compact small mute">Tagihan pembayaran dibuat otomatis saat status diubah menjadi <b>selesai</b>. Pelanggan bisa membayar online lewat Midtrans atau tunai di kasir; status <b>diambil</b> baru bisa dipilih setelah lunas.</div>
+@endif
 <div class="cols c2">
   <div class="card"><h2>Proses servis</h2>
     <form method="POST" action="{{ route('sim.wo.update',$wo) }}">@csrf @method('PATCH')

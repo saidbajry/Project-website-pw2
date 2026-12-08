@@ -4,32 +4,39 @@ namespace App\Console\Commands;
 
 use App\Models\GarageVehicle;
 use App\Models\ReminderLog;
+use App\Services\WhatsAppService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 
 class KirimPengingatServis extends Command
 {
     protected $signature = 'servis:pengingat';
-    protected $description = 'Kirim pengingat WhatsApp untuk kendaraan yang mendekati jadwal servis';
+    protected $description = 'Kirim pengingat WhatsApp servis pada tahap H-14, H-7, dan H-0 (sekali per tahap per siklus servis)';
 
     public function handle(): int
     {
         $sent = 0;
         foreach (GarageVehicle::with('user')->get() as $v) {
+            $u = $v->user;
+            if (! $u || ! $u->phone || ! $u->wa_optin) continue;
+
             $p = $v->prediksi();
-            if ($p['status'] === 'aman' || ! $v->user?->phone) continue;
-            if (ReminderLog::where('garage_vehicle_id', $v->id)->where('created_at', '>=', now()->subDays(14))->exists()) continue;
+            $stage = $p['hari'] <= 0 ? 'H-0' : ($p['hari'] <= 7 ? 'H-7' : ($p['hari'] <= 14 ? 'H-14' : null));
+            if (! $stage) continue;
 
-            $pesan = "Halo {$v->user->name}, {$v->name} ({$v->plate}) diperkirakan perlu servis pada "
-                . $p['tanggal']->translatedFormat('d F Y') . '. Booking di mejengauto: ' . url('/pelanggan/booking');
+            $since = $v->last_service_date ?? $v->created_at;
+            if (ReminderLog::where('garage_vehicle_id', $v->id)->where('stage', $stage)->where('created_at', '>=', $since)->exists()) continue;
 
-            $status = 'simulasi';
-            if (config('mejeng.wa_token')) {
-                $res = Http::withHeaders(['Authorization' => config('mejeng.wa_token')])
-                    ->asForm()->post(config('mejeng.wa_url'), ['target' => $v->user->phone, 'message' => $pesan]);
-                $status = $res->successful() ? 'terkirim' : 'gagal';
-            }
-            ReminderLog::create(['garage_vehicle_id' => $v->id, 'phone' => $v->user->phone, 'message' => $pesan, 'status' => $status]);
+            $tgl = $p['tanggal']->translatedFormat('d F Y');
+            $unit = "{$v->name} ({$v->plate})";
+            $isi = match ($stage) {
+                'H-14' => "diperkirakan perlu servis sekitar 14 hari lagi ({$tgl})",
+                'H-7' => "diperkirakan perlu servis 7 hari lagi ({$tgl})",
+                default => "sudah waktunya servis berkala",
+            };
+            $pesan = "Halo {$u->name}, {$unit} {$isi}. Booking servis: " . url('/pelanggan/booking');
+
+            $status = WhatsAppService::send($u->phone, $pesan, [$u->name, $unit, $tgl, url('/pelanggan/booking')]);
+            ReminderLog::create(['garage_vehicle_id' => $v->id, 'phone' => $u->phone, 'message' => $pesan, 'stage' => $stage, 'status' => $status]);
             $sent++;
         }
         $this->info("Pengingat diproses: {$sent}");

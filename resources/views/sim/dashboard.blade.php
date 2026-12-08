@@ -2,8 +2,9 @@
 @section('title', 'Dashboard operasional')
 @section('sub', 'Ringkasan hari ini untuk showroom dan bengkel.')
 @section('content')
-<div class="cols c4" style="margin-bottom:14px">
-  <div class="stat"><b>{{ $bookingHariIni }}</b><span>Booking hari ini</span></div>
+<div class="cols c3 f" style="margin-bottom:14px">
+  <div class="stat"><b>{{ $bookingBaru }}</b><span>Booking baru masuk hari ini</span></div>
+  <div class="stat"><b>{{ $bookingHariIni }}</b><span>Jadwal servis hari ini</span></div>
   <div class="stat"><b>{{ $bookingMenunggu }}</b><span>Menunggu konfirmasi</span></div>
   <div class="stat dark"><b>{{ $woAktif }}</b><span>Work order aktif</span></div>
   <div class="stat"><b>{{ $prospekBaru }}</b><span>Prospek baru</span></div>

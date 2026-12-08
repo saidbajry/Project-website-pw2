@@ -21,6 +21,11 @@
     </div>
   </div>
   <div>
+    @if($tagihan->count())
+    <div class="card"><div class="card-h"><h2>Tagihan belum dibayar</h2><a class="small" href="{{ route('pelanggan.tagihan') }}">Semua tagihan</a></div>
+      @foreach($tagihan as $t)<div class="list-row"><div style="min-width:0"><b>{{ $t->label }}</b><div class="small mute">{{ \Illuminate\Support\Str::limit($t->description, 70) }}</div></div><div class="right"><b>@rp($t->amount)</b><br><a class="btn btn-sm btn-primary" href="{{ $t->url }}" style="margin-top:4px">Bayar</a></div></div>@endforeach
+    </div>
+    @endif
     <div class="card"><div class="card-h"><h2>Booking aktif</h2></div>
       @forelse($bookings as $b)<div class="list-row"><div><b>{{ $b->service_type }}</b><div class="small mute">{{ $b->vehicle->plate }} · {{ $b->booking_date->translatedFormat('d M') }} {{ $b->booking_time }} · {{ $b->branch->name }}</div></div><span class="badge b-{{ $b->status }}">{{ $b->status }}</span></div>
       @empty<p class="mute">Tidak ada booking aktif.</p>@endforelse

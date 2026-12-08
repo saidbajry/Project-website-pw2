@@ -18,6 +18,7 @@ class Prospect extends Model
         return (int) round($total / max($tenor, 1));
     }
 
+    public function payments() { return $this->hasMany(Payment::class); }
     public function vehicle() { return $this->belongsTo(Vehicle::class); }
     public function user() { return $this->belongsTo(User::class); }
 }

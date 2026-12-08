@@ -1,0 +1,1 @@
+@if (file_exists(public_path('images/logo.png')))<span class="logo logo-img"><img src="{{ asset('images/logo.png') }}" alt="Mejeng Auto"></span>@else<span class="logo">@include('partials.icon',['n'=>'car'])</span>@endif

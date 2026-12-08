@@ -134,3 +134,74 @@ INSERT INTO posts (title,type,body,is_published,created_at,updated_at) VALUES
 ('Langkah baru. Standar lebih tinggi.','banner','Gratis servis berkala pertama untuk setiap pembelian unit baru bulan ini.',1,NOW(),NOW()),
 ('Promo DP ringan hingga 15%','promo','Berlaku untuk SUV dan MPV pilihan.',1,NOW(),NOW()),
 ('Paket ganti oli + cek 21 titik','promo','Mulai Rp 350.000 di semua cabang.',1,NOW(),NOW());
+
+-- ================= UPGRADE v3 (spesifikasi kendaraan, prediksi tersimpan, mutasi stok, CRM interaksi) =================
+ALTER TABLE vehicles ADD COLUMN colors VARCHAR(255) NULL AFTER color, ADD COLUMN engine_cc INT UNSIGNED NULL, ADD COLUMN power_hp SMALLINT UNSIGNED NULL,
+  ADD COLUMN torque_nm SMALLINT UNSIGNED NULL, ADD COLUMN seats TINYINT UNSIGNED NULL, ADD COLUMN drivetrain VARCHAR(20) NULL, ADD COLUMN fuel_consumption DECIMAL(4,1) NULL;
+ALTER TABLE users ADD COLUMN wa_optin TINYINT(1) NOT NULL DEFAULT 1 AFTER phone;
+ALTER TABLE garage_vehicles ADD COLUMN avg_km_per_day DECIMAL(8,2) NULL, ADD COLUMN predicted_date DATE NULL, ADD COLUMN days_left INT NULL,
+  ADD COLUMN pred_status VARCHAR(15) NULL, ADD COLUMN predicted_at TIMESTAMP NULL;
+ALTER TABLE reminder_logs ADD COLUMN stage VARCHAR(10) NULL AFTER message;
+ALTER TABLE work_orders ADD COLUMN queue_no SMALLINT UNSIGNED NULL AFTER code;
+
+CREATE TABLE odometer_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, garage_vehicle_id BIGINT UNSIGNED NOT NULL, km INT UNSIGNED NOT NULL, recorded_on DATE NOT NULL, source VARCHAR(20) NOT NULL DEFAULT 'garasi',
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL, FOREIGN KEY (garage_vehicle_id) REFERENCES garage_vehicles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE stock_movements (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, part_id BIGINT UNSIGNED NOT NULL, type VARCHAR(10) NOT NULL, qty INT NOT NULL, note VARCHAR(255) NULL,
+  work_order_id BIGINT UNSIGNED NULL, user_id BIGINT UNSIGNED NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  FOREIGN KEY (part_id) REFERENCES parts(id) ON DELETE CASCADE, FOREIGN KEY (work_order_id) REFERENCES work_orders(id) ON DELETE SET NULL, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE crm_interactions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, prospect_id BIGINT UNSIGNED NULL, customer_id BIGINT UNSIGNED NULL, staff_id BIGINT UNSIGNED NULL,
+  type VARCHAR(20) NOT NULL DEFAULT 'catatan', note TEXT NOT NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  FOREIGN KEY (prospect_id) REFERENCES prospects(id) ON DELETE CASCADE, FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY (staff_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Data contoh spesifikasi (ubah sesuai data resmi lewat Manajemen CMS)
+UPDATE vehicles SET colors='Putih, Hitam, Silver, Abu-abu';
+UPDATE vehicles SET engine_cc=1987,power_hp=152,torque_nm=188,seats=7,drivetrain='FWD',fuel_consumption=21.1 WHERE model='Innova Zenix';
+UPDATE vehicles SET engine_cc=2755,power_hp=204,torque_nm=500,seats=7,drivetrain='4WD',fuel_consumption=11.5 WHERE model='Fortuner';
+UPDATE vehicles SET engine_cc=1498,power_hp=193,torque_nm=243,seats=5,drivetrain='FWD',fuel_consumption=14.0 WHERE model='CR-V';
+UPDATE vehicles SET engine_cc=1499,power_hp=104,torque_nm=141,seats=7,drivetrain='FWD',fuel_consumption=15.4 WHERE model='Xpander';
+UPDATE vehicles SET engine_cc=1462,power_hp=102,torque_nm=138,seats=7,drivetrain='FWD',fuel_consumption=19.8 WHERE model='Ertiga';
+UPDATE vehicles SET engine_cc=1497,power_hp=115,torque_nm=144,seats=5,drivetrain='FWD',fuel_consumption=15.0 WHERE model='Creta';
+UPDATE vehicles SET engine_cc=1496,power_hp=104,torque_nm=136,seats=7,drivetrain='RWD',fuel_consumption=14.0 WHERE model='Terios';
+UPDATE vehicles SET engine_cc=1199,power_hp=90,torque_nm=110,seats=5,drivetrain='FWD',fuel_consumption=22.0 WHERE model='Brio';
+
+INSERT INTO odometer_logs (garage_vehicle_id,km,recorded_on,source,created_at,updated_at) SELECT id,last_service_km,last_service_date,'servis',NOW(),NOW() FROM garage_vehicles WHERE last_service_date IS NOT NULL AND last_service_km>0;
+INSERT INTO odometer_logs (garage_vehicle_id,km,recorded_on,source,created_at,updated_at) SELECT id,current_km,CURDATE(),'garasi',NOW(),NOW() FROM garage_vehicles;
+INSERT INTO stock_movements (part_id,type,qty,note,created_at,updated_at) SELECT id,'masuk',stock,'Stok awal',NOW(),NOW() FROM parts WHERE stock>0;
+INSERT INTO crm_interactions (prospect_id,type,note,created_at,updated_at) SELECT id,'telepon','Menghubungi calon pembeli, menjelaskan simulasi cicilan dan promo DP.',NOW(),NOW() FROM prospects ORDER BY id LIMIT 1;
+-- Setelah impor, jalankan sekali: php artisan servis:hitung-prediksi
+
+-- ================= UPGRADE v5 (template pesan WhatsApp per mobil) =================
+CREATE TABLE message_templates (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, vehicle_id BIGINT UNSIGNED NULL, purpose VARCHAR(30) NOT NULL, title VARCHAR(120) NOT NULL, body TEXT NOT NULL,
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL, FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO message_templates (vehicle_id,purpose,title,body,created_at,updated_at) VALUES
+(NULL,'sapa','Sapaan pertama','Halo {nama}, terima kasih sudah menghubungi Mejeng Auto. Saya {admin}.\nKami lihat Anda tertarik dengan {mobil} ({warna}). Ada yang bisa kami bantu, misalnya info stok, simulasi kredit, atau jadwal test drive?',NOW(),NOW()),
+(NULL,'kredit','Info kredit & cicilan','Halo {nama}, berikut simulasi untuk {mobil}:\n- Harga: {harga}\n- DP: {dp}\n- Tenor: {tenor} bulan\n- Estimasi angsuran: {cicilan}/bulan\n\nAngka final menyesuaikan perusahaan pembiayaan. Mau kami hitungkan dengan DP atau tenor lain? Salam, {admin} - Mejeng Auto',NOW(),NOW()),
+(NULL,'ketersediaan','Ketersediaan unit','Halo {nama}, unit {mobil} saat ini tersedia dengan pilihan warna: {warna}.\nSpesifikasi singkat: {spek}.\nDetail lengkap: {link}\n\nMau kami bantu booking unitnya? Salam, {admin}',NOW(),NOW()),
+(NULL,'testdrive','Ajak test drive','Halo {nama}, mau mencoba langsung {mobil}? Kami bisa jadwalkan test drive di showroom. Hari dan jam berapa yang nyaman untuk Anda? Salam, {admin} - Mejeng Auto',NOW(),NOW()),
+(NULL,'followup','Follow-up','Halo {nama}, kami menindaklanjuti ketertarikan Anda pada {mobil}. Apakah ada pertanyaan, atau perlu simulasi kredit lain? Kami siap membantu. Salam, {admin}',NOW(),NOW()),
+(NULL,'deal','Konfirmasi pemesanan','Halo {nama}, terima kasih telah memilih {mobil} di Mejeng Auto. Pemesanan Anda kami proses.\nEstimasi angsuran {cicilan}/bulan (DP {dp}, tenor {tenor} bulan).\nKami akan mengirim daftar dokumen yang diperlukan. Salam, {admin}',NOW(),NOW());
+-- Set template khusus untuk setiap mobil (salinan dari template umum, bisa diedit per mobil)
+INSERT INTO message_templates (vehicle_id,purpose,title,body,created_at,updated_at)
+SELECT v.id,t.purpose,t.title,t.body,NOW(),NOW() FROM vehicles v CROSS JOIN message_templates t WHERE t.vehicle_id IS NULL;
+
+-- ================= UPGRADE v7 (reset kata sandi pelanggan oleh admin) =================
+ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER wa_optin;
+
+-- ================= UPGRADE v9 (pembayaran Midtrans) =================
+ALTER TABLE prospects ADD COLUMN metode VARCHAR(10) NOT NULL DEFAULT 'kredit' AFTER tenor;
+CREATE TABLE payments (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, public_token VARCHAR(48) NOT NULL UNIQUE, order_id VARCHAR(60) NULL UNIQUE, attempt TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  type VARCHAR(20) NOT NULL, work_order_id BIGINT UNSIGNED NULL, prospect_id BIGINT UNSIGNED NULL, user_id BIGINT UNSIGNED NULL, amount BIGINT UNSIGNED NOT NULL,
+  description VARCHAR(200) NOT NULL, status VARCHAR(15) NOT NULL DEFAULT 'pending', snap_token VARCHAR(255) NULL, snap_expires_at TIMESTAMP NULL, payment_type VARCHAR(40) NULL,
+  transaction_id VARCHAR(60) NULL, fraud_status VARCHAR(20) NULL, paid_at TIMESTAMP NULL, recorded_by BIGINT UNSIGNED NULL, raw LONGTEXT NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  FOREIGN KEY (work_order_id) REFERENCES work_orders(id) ON DELETE SET NULL, FOREIGN KEY (prospect_id) REFERENCES prospects(id) ON DELETE SET NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL, FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

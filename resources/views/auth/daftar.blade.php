@@ -9,7 +9,7 @@
     <div class="field"><label for="email">Email</label><input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required>@error('email')<div class="err">{{ $message }}</div>@enderror</div>
     <div class="field"><label for="phone">WhatsApp</label><input id="phone" name="phone" value="{{ old('phone') }}" inputmode="tel" placeholder="0812xxxxxxx" required>@error('phone')<div class="err">{{ $message }}</div>@enderror</div>
   </div>
-  <div class="field"><label for="password">Kata sandi (min. 6 karakter)</label><div class="pw"><input id="password" type="password" name="password" autocomplete="new-password" required><button type="button" data-reveal aria-label="Tampilkan kata sandi">@include('partials.icon',['n'=>'eye'])</button></div>@error('password')<div class="err">{{ $message }}</div>@enderror</div>
+  <div class="field"><label for="password">Kata sandi (min. 8 karakter, huruf dan angka)</label><div class="pw"><input id="password" type="password" name="password" autocomplete="new-password" required><button type="button" data-reveal aria-label="Tampilkan kata sandi">@include('partials.icon',['n'=>'eye'])</button></div>@error('password')<div class="err">{{ $message }}</div>@enderror</div>
   <div class="field"><label for="password_confirmation">Ulangi kata sandi</label><input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" required></div>
   <button class="btn btn-primary btn-block">Daftar</button>
 </form>

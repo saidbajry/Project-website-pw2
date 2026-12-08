@@ -3,6 +3,20 @@
 @section('sub', 'Ringkasan bulan '.now()->translatedFormat('F Y').' dari penjualan, bengkel, dan inventaris.')
 @section('actions')<a class="btn btn-primary" href="{{ route('eksekutif.laporan') }}">Laporan komprehensif</a>@endsection
 @section('content')
+<div data-live-url="{{ route('eksekutif.live') }}">
+  <div class="card-h"><h2>Hari ini (real-time)</h2><span class="small mute">Diperbarui otomatis tiap 30 detik · terakhir <b id="live-at">--:--:--</b></span></div>
+  <div class="cols c4" style="margin-bottom:14px">
+    <div class="stat dark"><b data-live="bengkel_hari_ini" data-fmt="rp">–</b><span>Pendapatan bengkel hari ini</span></div>
+    <div class="stat dark"><b data-live="penjualan_hari_ini" data-fmt="rp">–</b><span>Penjualan unit hari ini</span></div>
+    <div class="stat"><b data-live="booking_hari_ini">–</b><span>Booking hari ini</span></div>
+    <div class="stat"><b data-live="wo_aktif">–</b><span>Work order aktif</span></div>
+    <div class="stat"><b data-live="wo_selesai_hari_ini">–</b><span>WO selesai hari ini</span></div>
+    <div class="stat"><b data-live="prospek_baru_hari_ini">–</b><span>Prospek baru hari ini</span></div>
+    <div class="stat"><b data-live="servis_mendekati">–</b><span>Kendaraan mendekati servis</span></div>
+    <div class="stat"><b data-live="stok_menipis">–</b><span>Item stok menipis</span></div>
+  </div>
+  <div class="card"><h2>Performa harian (14 hari)</h2><div class="chart" id="daily" aria-label="Grafik harian"></div><div class="legend"><span><i></i>Penjualan unit</span><span><i class="b"></i>Bengkel</span></div></div>
+</div>
 <div class="cols c4" style="margin-bottom:14px">
   <div class="stat dark"><b>@rp($penjualanBulanIni)</b><span>Penjualan unit bulan ini</span></div>
   <div class="stat"><b>{{ $unitTerjual }}</b><span>Unit terjual</span></div>
